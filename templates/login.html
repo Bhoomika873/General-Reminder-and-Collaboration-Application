@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="display: flex; align-items: center; justify-content: center; min-height: 80vh;">
+    <div class="glass-panel" style="width: 100%; max-width: 400px; padding: 40px;">
+        <div style="text-align: center; margin-bottom: 30px;">
+            <h2 style="font-size: 2rem; margin-bottom: 10px;">Welcome Back</h2>
+            <p style="color: var(--text-muted);">Login to access your dashboard</p>
+        </div>
+
+        <form action="{{ url_for('login') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" name="email" class="glass-input" required placeholder="name@example.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="glass-input" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%;">Sign In</button>
+        </form>
+
+        <p style="text-align: center; margin-top: 20px; color: var(--text-muted);">
+            Don't have an account? <a href="{{ url_for('register') }}"
+                style="color: var(--accent); text-decoration: none;">Register</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

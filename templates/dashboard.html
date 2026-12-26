@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block content %}
+<nav class="navbar">
+    <a href="#" class="logo"><i class="fas fa-layer-group"></i> SmartRemind</a>
+    <div style="display: flex; gap: 20px; align-items: center;">
+        <span style="color: white; font-weight: 500;">Hi, {{ user.username }}</span>
+        <a href="{{ url_for('logout') }}" class="btn-secondary" style="padding: 8px 16px; font-size: 0.9rem;">Logout</a>
+    </div>
+</nav>
+
+<div class="grid-2" style="grid-template-columns: 2.5fr 1fr;">
+    <!-- Main Content: Reminders -->
+    <div>
+        <div class="glass-panel" style="margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3><i class="fas fa-calendar-alt" style="margin-right: 10px; color: var(--accent);"></i>Upcoming
+                    Reminders</h3>
+                <div style="font-size: 0.9rem; color: var(--text-muted);">Today: <span id="currentDate"></span></div>
+            </div>
+
+            {% if not personal_reminders and not group_reminders %}
+            <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                <i class="fas fa-bell-slash" style="font-size: 2rem; margin-bottom: 10px; opacity: 0.5;"></i>
+                <p>No upcoming reminders. Relax!</p>
+            </div>
+            {% else %}
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                {% for reminder in personal_reminders %}
+                <div class="reminder-item glass-panel"
+                    style="padding: 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); opacity: {{ '0.6' if reminder.is_completed else '1' }};">
+                    <div style="display: flex; gap: 16px; align-items: center; flex: 1;">
+                        <a href="{{ url_for('toggle_complete', reminder_id=reminder.id) }}"
+                            style="text-decoration: none; color: inherit;">
+                            <div
+                                style="min-width: 24px; height: 24px; border-radius: 50%; border: 2px solid {{ 'var(--success)' if reminder.is_completed else 'var(--text-muted)' }}; display: flex; align-items: center; justify-content: center; background: {{ 'var(--success)' if reminder.is_completed else 'transparent' }}; transition: all 0.2s;">
+                                {% if reminder.is_completed %}<i class="fas fa-check"
+                                    style="color: white; font-size: 0.8rem;"></i>{% endif %}
+                            </div>
+                        </a>
+                        <div style="width: 4px; height: 40px; background: var(--success); border-radius: 2px;"></div>
+                        <div>
+                            <h4
+                                style="margin-bottom: 4px; text-decoration: {{ 'line-through' if reminder.is_completed else 'none' }};">
+                                {{ reminder.title }}</h4>
+                            <span class="badge badge-personal">Personal</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="reminder-date">
+                            <i class="far fa-clock"></i> {{ reminder.date_time.strftime('%b %d, %H:%M') }}
+                        </div>
+                        <a href="{{ url_for('delete_reminder', reminder_id=reminder.id) }}"
+                            onclick="return confirm('Are you sure?')"
+                            style="color: var(--danger); opacity: 0.6; transition: opacity 0.2s;"
+                            onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.6">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+
+                {% for reminder in group_reminders %}
+                <div class="reminder-item glass-panel"
+                    style="padding: 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); opacity: {{ '0.6' if reminder.is_completed else '1' }};">
+                    <div style="display: flex; gap: 16px; align-items: center; flex: 1;">
+                        <a href="{{ url_for('toggle_complete', reminder_id=reminder.id) }}"
+                            style="text-decoration: none; color: inherit;">
+                            <div
+                                style="min-width: 24px; height: 24px; border-radius: 50%; border: 2px solid {{ '#8b5cf6' if reminder.is_completed else 'var(--text-muted)' }}; display: flex; align-items: center; justify-content: center; background: {{ '#8b5cf6' if reminder.is_completed else 'transparent' }}; transition: all 0.2s;">
+                                {% if reminder.is_completed %}<i class="fas fa-check"
+                                    style="color: white; font-size: 0.8rem;"></i>{% endif %}
+                            </div>
+                        </a>
+                        <div style="width: 4px; height: 40px; background: #8b5cf6; border-radius: 2px;"></div>
+                        <div>
+                            <h4
+                                style="margin-bottom: 4px; text-decoration: {{ 'line-through' if reminder.is_completed else 'none' }};">
+                                {{ reminder.title }}</h4>
+                            <span class="badge badge-group">{{ reminder.group.name }}</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="reminder-date">
+                            <i class="far fa-clock"></i> {{ reminder.date_time.strftime('%b %d, %H:%M') }}
+                        </div>
+                        {% if reminder.created_by == user.id or reminder.group.created_by == user.id %}
+                        <a href="{{ url_for('delete_reminder', reminder_id=reminder.id) }}"
+                            onclick="return confirm('Are you sure?')"
+                            style="color: var(--danger); opacity: 0.6; transition: opacity 0.2s;"
+                            onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.6">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Sidebar: Groups & Quick Actions -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <!-- Groups -->
+        <div class="glass-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h3>Your Groups</h3>
+                <button onclick="openModal('createGroupModal')"
+                    style="background: none; border: none; color: var(--accent); cursor: pointer;"><i
+                        class="fas fa-plus"></i></button>
+            </div>
+
+            {% if groups %}
+            <ul style="list-style: none;">
+                {% for group in groups %}
+                <li
+                    style="padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center;">
+                    <span>{{ group.name }}</span>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="color: var(--text-muted); font-size: 0.8rem;">{{ group.reminders|length }}
+                            tasks</span>
+                        {% if group.created_by == user.id %}
+                        <a href="{{ url_for('delete_group', group_id=group.id) }}"
+                            onclick="return confirm('Delete group & all its tasks?')"
+                            style="color: var(--text-muted); font-size: 0.8rem; text-decoration: none;"
+                            onmouseover="this.style.color='var(--danger)'"
+                            onmouseout="this.style.color='var(--text-muted)'">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem;">No groups yet.</p>
+            {% endif %}
+
+            <button onclick="openModal('joinGroupModal')" class="btn-secondary"
+                style="width: 100%; margin-top: 16px; font-size: 0.9rem;">Join Group</button>
+        </div>
+
+        <!-- Stats / Weather / Etc -->
+        <div class="glass-panel"
+            style="background: linear-gradient(135deg, rgba(88, 28, 135, 0.4), rgba(46, 16, 101, 0.4));">
+            <h3><i class="fas fa-chart-pie" style="color: #f472b6; margin-right: 8px;"></i> Productivity</h3>
+            <div style="margin-top: 16px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem;">
+                    <span>Tasks Completed</span>
+                    <span>85%</span>
+                </div>
+                <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px;">
+                    <div style="width: 85%; height: 100%; background: #f472b6; border-radius: 3px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Floating Action Button -->
+<button class="fab" onclick="openModal('addReminderModal')">
+    <i class="fas fa-plus"></i>
+</button>
+
+<!-- Modals -->
+<div id="addReminderModal" class="modal">
+    <div class="glass-panel modal-content">
+        <h2 style="margin-bottom: 20px;">Add Reminder</h2>
+        <form action="{{ url_for('add_reminder') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label">Title</label>
+                <input type="text" name="title" class="glass-input" required>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input type="date" name="date" class="glass-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Time</label>
+                    <input type="time" name="time" class="glass-input" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Group (Optional)</label>
+                <select name="group_id" class="glass-input" style="color: rgb(71, 62, 62);">
+                    <option value="None">Personal (No Group)</option>
+                    {% for group in groups %}
+                    <option value="{{ group.id }}">{{ group.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Location (Optional)</label>
+                <button type="button" class="btn-secondary" onclick="toggleMap()"
+                    style="width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center;">
+                    <span id="locationText">Pick a location</span>
+                    <i class="fas fa-map-marker-alt"></i>
+                </button>
+                <div id="mapContainer"
+                    style="display: none; height: 300px; width: 100%; margin-top: 10px; border-radius: 8px; z-index: 1;">
+                </div>
+                <input type="hidden" name="latitude" id="latInput">
+                <input type="hidden" name="longitude" id="lngInput">
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" class="btn-secondary" onclick="closeModal('addReminderModal')">Cancel</button>
+                <button type="submit" class="btn-primary">Save Reminder</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="createGroupModal" class="modal">
+    <div class="glass-panel modal-content">
+        <h2 style="margin-bottom: 20px;">Create New Group</h2>
+        <form action="{{ url_for('create_group') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label">Group Name</label>
+                <input type="text" name="name" class="glass-input" required>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" class="btn-secondary" onclick="closeModal('createGroupModal')">Cancel</button>
+                <button type="submit" class="btn-primary">Create</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="joinGroupModal" class="modal">
+    <div class="glass-panel modal-content">
+        <h2 style="margin-bottom: 20px;">Join Existing Group</h2>
+        <form action="{{ url_for('join_group') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label">Group Name</label>
+                <input type="text" name="group_name" class="glass-input" required placeholder="Enter exact group name">
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" class="btn-secondary" onclick="closeModal('joinGroupModal')">Cancel</button>
+                <button type="submit" class="btn-primary">Join</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div id="alarmModal" class="modal">
+    <div class="glass-panel modal-content" style="text-align: center; border: 2px solid var(--accent);">
+        <div
+            style="font-size: 3rem; color: var(--accent); margin-bottom: 20px; animation: ring 1s infinite ease-in-out;">
+            <i class="fas fa-bell"></i>
+        </div>
+        <h2 style="margin-bottom: 10px;">Reminder!</h2>
+        <h3 id="alarmTitle" style="margin-bottom: 5px; color: white;"></h3>
+        <p id="alarmGroup" style="color: var(--text-muted); margin-bottom: 30px;"></p>
+
+        <button type="button" class="btn-primary" onclick="closeModal('alarmModal')"
+            style="width: 100%;">Acknowledge</button>
+    </div>
+</div>
+
+<style>
+    @keyframes ring {
+        0% {
+            transform: rotate(0);
+        }
+
+        10% {
+            transform: rotate(30deg);
+        }
+
+        30% {
+            transform: rotate(-28deg);
+        }
+
+        50% {
+            transform: rotate(34deg);
+        }
+
+        70% {
+            transform: rotate(-32deg);
+        }
+
+        90% {
+            transform: rotate(30deg);
+        }
+
+        100% {
+            transform: rotate(0);
+        }
+    }
+</style>
+{% endblock %}
